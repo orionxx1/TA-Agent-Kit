@@ -1,12 +1,28 @@
 ---
 name: unity-project-analysis
-description: 只读分析 Unity 工程的编辑器版本、渲染包来源、默认管线与各画质档位的管线覆盖。适用于接手项目、调查 URP 配置或比较画质档位。
+description: Inspect a Unity project's editor version, render pipeline package sources, global pipeline, and per-quality overrides in read-only mode. Use for project onboarding, URP configuration checks, or comparing quality levels.
 ---
 
-从用户指定的工程根目录读取文件。使用相对路径给出证据，保留画质档位和目录的原始拼写。
+<!--
+中文说明：只读检查 Unity 工程，查明编辑器版本、渲染包来源，以及每个画质档位使用的管线资产。
+示例：$unity-project-analysis 请对比各画质档位的渲染管线，列出资产路径和判断依据。
+-->
 
-1. 从 ProjectSettings/ProjectVersion.txt 读取 m_EditorVersion。
-2. 对照 Packages/manifest.json 和 Packages/packages-lock.json 中的渲染包。若来源是 embedded，读取 Packages 下对应包的 package.json，按 name 匹配并报告 version。分别列出声明版本和实际可核实的版本。
-3. 在工具库根目录用 PowerShell 7 执行 `./tools/Get-UnityPipeline.ps1 -ProjectPath '<工程根目录>'`。若从用户级链接进入，先解析链接目标再向上两级定位工具库。
-4. 也可直接读取 ProjectSettings/GraphicsSettings.asset 的 m_CustomRenderPipeline 和 QualitySettings.asset 各档的 customRenderPipeline。空引用继承全局配置，两处均为空时使用内置管线。用 .meta 的 guid 反查资产，未解析的引用保留 GUID。
-5. 输出版本、全局配置、画质档位与资产路径对照表。若用户询问运行时状态，说明还需在目标平台核实当前画质和 GraphicsSettings.currentRenderPipeline。仅凭目录名无法判定实际渲染路径。
+Read the specified Unity project without modifying it. Cite project-relative paths and preserve the exact spelling of quality levels and asset paths.
+
+## Editor and packages
+
+- Read `m_EditorVersion` from `ProjectSettings/ProjectVersion.txt`.
+- Compare render pipeline dependencies in `Packages/manifest.json` with their sources and versions in `Packages/packages-lock.json`. For an embedded package, match its `package.json` under `Packages/` by `name` and read `version`. Report the declared and verified versions separately.
+
+## Pipeline assignments
+
+Resolve the skill directory's junction or symlink before going up two directories to the TA-Agent-Kit root. From there, run this in PowerShell 7 with the absolute Unity project path:
+
+```powershell
+./tools/Get-UnityPipeline.ps1 -ProjectPath '<absolute project path>'
+```
+
+If the tool is unavailable or a mapping needs verification, inspect `m_CustomRenderPipeline` in `ProjectSettings/GraphicsSettings.asset` and each level's `customRenderPipeline` in `ProjectSettings/QualitySettings.asset`. An empty override inherits the global pipeline. If both references are empty, the level uses the built-in pipeline. Match each GUID to the `guid` field in an asset's `.meta` file. Keep unresolved GUIDs in the report.
+
+Report the global pipeline and a table of quality levels, assignment sources, and asset paths. Folder names alone cannot establish the rendering path. For runtime questions, check the active quality level and `GraphicsSettings.currentRenderPipeline` on the target platform if available. Identify any runtime state that remains unverified.
