@@ -1,0 +1,4 @@
+interface:
+  display_name: "技术美术效果文档"
+  short_description: "为图形效果设计文档目录，讲解算法原理、渲染实现、性能实测与项目接入"
+  default_prompt: "请用 $ta-effect-docs 为当前效果拟定文档目录，先和我确认章节分工。"
